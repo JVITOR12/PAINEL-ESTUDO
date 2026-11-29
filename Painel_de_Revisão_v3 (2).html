@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Painel de Revisão</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mut:#6a7380;--bd:#e1e5ea;--ok:#2e9e5b;--no:#d6453d;--ac:#3b6fd4;--track:#e9edf2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171b;--card:#1d2127;--tx:#e8ebef;--mut:#98a1ad;--bd:#2c323a;--ok:#46c07a;--no:#ef6b63;--ac:#6b97ee;--track:#2a3038;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14171b;--card:#1d2127;--tx:#e8ebef;--mut:#98a1ad;--bd:#2c323a;--ok:#46c07a;--no:#ef6b63;--ac:#6b97ee;--track:#2a3038;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:22px;margin:0 0 14px}
+h3{font-size:16px;margin:24px 0 8px}
+.tabs,.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tab,.f{padding:6px 12px;border:1px solid var(--bd);border-radius:20px;background:var(--card);color:var(--tx);cursor:pointer;font:inherit;font-size:14px}
+.tab.on,.f.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:20px}.stat span{color:var(--mut);font-size:13px}
+.rules{font-size:13px;color:var(--mut);margin-bottom:14px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+input[type=number]{width:64px;padding:5px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit}
+.t{background:var(--card);border:1px solid var(--bd);border-left:5px solid var(--bd);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.t.more{border-left-color:var(--no)}.t.review{border-left-color:var(--ok)}.t.done{border-left-color:var(--ac)}
+.top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.top h2{font-size:16px;margin:0}
+.num{color:var(--mut);font-weight:400}
+.badge{font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;white-space:nowrap}
+.more .badge{background:rgba(214,69,61,.15);color:var(--no)}
+.review .badge{background:rgba(46,158,91,.15);color:var(--ok)}
+.done .badge{background:rgba(59,111,212,.15);color:var(--ac)}
+.info{font-size:13px;color:var(--mut);margin:6px 0}
+.rv{font-size:13px;margin-top:8px;color:var(--ac);font-weight:600}
+.bar{height:7px;border-radius:4px;background:var(--track);overflow:hidden;display:flex}
+.bar i{display:block;height:100%}.h{background:var(--ok)}.e{background:var(--no)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:13px}
+.row label{display:flex;align-items:center;gap:5px}
+button.b{padding:6px 11px;border:1px solid var(--bd);border-radius:6px;background:transparent;color:var(--tx);font:inherit;font-size:13px;cursor:pointer}
+button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+textarea{width:100%;min-height:130px;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+.hint{font-size:12px;color:var(--mut);margin:4px 0 8px}
+textarea.tn{min-height:80px;margin-top:8px;font:13px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.gh{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:18px 0 8px}
+.hero{display:flex;gap:16px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px 16px;margin-bottom:12px;flex-wrap:wrap}
+.ring{width:96px;height:96px;flex:none}.ring circle{fill:none;stroke-width:7}.ring .rt{stroke:var(--track)}
+.ring .rf{stroke:var(--ok);stroke-linecap:round;transform:rotate(-90deg);transform-origin:40px 40px;transition:stroke-dashoffset .6s}
+.ring text{fill:var(--tx);font-size:18px;font-weight:700}
+.hm{flex:1;min-width:200px;display:flex;flex-direction:column;gap:6px}.hm b{font-size:17px}.hm span{color:var(--mut);font-size:14px}.hm small{color:var(--mut);font-size:12px}
+.bar.big{height:10px}.bar.big i{background:var(--ac)}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.more-btn{width:100%;padding:10px;margin:4px 0 10px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);background:var(--ok);color:#fff;padding:10px 16px;border-radius:24px;font-weight:600;opacity:0;pointer-events:none;transition:.3s;z-index:9;max-width:90%;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:6px}
+.cw{text-align:center;font-size:11px;color:var(--mut);font-weight:700}
+.cd{border:1px solid var(--bd);border-radius:8px;padding:5px 2px;text-align:center;font-size:11px;background:var(--card);color:var(--mut)}
+.cd b{display:block;font-size:14px;color:var(--tx)}
+.cd.ok{background:rgba(46,158,91,.2);border-color:var(--ok)}
+.cd.no{background:rgba(214,69,61,.18);border-color:var(--no)}
+.cd.na{opacity:.4}
+.cd.hj{outline:2px solid var(--ac);outline-offset:1px}
+.sub{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.sub .row{margin-top:8px}
+.sub.fc{border:2px solid var(--ac)}.sub .top b{font-size:20px}summary{cursor:pointer;padding:10px 0;font-weight:600}
+button.dif.on{color:#fff;font-weight:600}button.d1.on{background:#23804a;border-color:#23804a}button.d2.on{background:#96660a;border-color:#96660a}button.d3.on{background:#c0392f;border-color:#c0392f}
+@media (max-width:600px){input[type=number],textarea,textarea.tn{font-size:16px}.tab,.f,button.b{min-height:40px}.t h2{overflow-wrap:anywhere}.badge{white-space:normal}.chips{gap:6px}.chips .stat{padding:8px}.tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.tab{flex:none;white-space:nowrap}.cal{gap:3px}.gh{overflow-wrap:anywhere}}
+</style>
+</head>
+<body>
+<main>
+<h1>Painel de Revisão</h1>
+<div id="hero"></div>
+<div class="tabs" id="tabs"></div>
+<div id="geral"></div>
+<div id="focus"></div>
+<div class="stats" id="stats"></div>
+<div class="rules">
+<span>Fazer mais questões se feitas &lt; <input type="number" id="minDone" min="0" max="100"> %</span>
+<span>Meta diária: <input type="number" id="goal" min="1" max="50"> conteúdos</span>
+<span>ou acertos &lt; <input type="number" id="minAcc" min="0" max="100"> %</span>
+</div>
+<div class="filters" id="filters"></div>
+<div id="list"></div>
+<div id="toast"></div>
+
+<div id="notesBox">
+<h3>📝 Bloco de notas — <span id="nl"></span></h3>
+<div class="hint">Suas anotações são salvas automaticamente neste navegador.</div>
+<textarea id="notes" placeholder="Escreva aqui suas anotações..."></textarea>
+</div>
+
+<h3>📋 Histórico de revisões</h3>
+<div class="hint">Gerado automaticamente. Use “Copiar” para colar no bloco de notas do celular ou do computador.</div>
+<textarea id="hist" readonly></textarea>
+<div class="row"><button class="b p" id="copy">Copiar histórico</button><span id="msg" class="hint"></span></div>
+
+<h3>💾 Backup dos dados</h3>
+<div class="hint">Salve um arquivo de backup e guarde em outro lugar (Google Drive, e-mail, pendrive). Para levar os dados a outro aparelho, envie o arquivo e toque em “Restaurar backup” lá.</div>
+<div class="row"><button class="b p" id="bkSave">Salvar backup</button><button class="b p" id="bkShare" hidden>Enviar backup</button><button class="b" id="bkLoad">Restaurar backup</button><input type="file" id="bkFile" accept=".json,application/json,text/plain" hidden></div>
+<div class="hint" id="bkInfo" role="status"></div>
+
+<div class="row" style="margin-top:20px"><button class="b" id="reset">Restaurar dados iniciais</button></div>
+</main>
+<script>
+var KEY="painel-revisao-v3";
+var DEFAULT={cfg:{minDone:50,minAcc:60,goal:5},cur:-1,filter:"todo",notes:"",subjects:[
+{name:"Administração Geral e Pública",topics:[
+{g:"Teorias Administrativas › Teoria do Desenvolvimento Organizacional e Mudança Organizacional",n:"Mudança Organizacional",t:49,d:10,h:9,revs:[]},
+{g:"Processo de Planejamento",n:"Intenção Estratégica ou Desenvolvimento Institucional",t:40,d:10,h:9,revs:[]},
+{g:"Processo de Planejamento",n:"Diagnóstico de Ambiente Organizacional - Matriz SWOT",t:75,d:10,h:9,revs:[]},
+{g:"Processo de Planejamento",n:"Indicadores de Desempenho",t:44,d:10,h:6,revs:[]},
+{g:"Processo de Direção",n:"Liderança",t:75,d:11,h:10,revs:[]},
+{g:"Processo de Direção",n:"Gestão de Conflitos",t:69,d:14,h:11,revs:[]},
+{g:"Processo de Controle e Avaliação",n:"Processo de Controle e Avaliação",t:24,d:10,h:9,revs:[]},
+{g:"Comportamento Organizacional",n:"Introdução ao Comportamento Organizacional (Definição e Características)",t:26,d:12,h:9,revs:[]},
+{g:"Comportamento Organizacional",n:"Clima Organizacional",t:65,d:10,h:6,revs:[]},
+{g:"Comportamento Organizacional",n:"Cultura Organizacional",t:75,d:10,h:7,revs:[]},
+{g:"Comportamento Organizacional",n:"Motivação",t:75,d:12,h:4,revs:[]},
+{g:"Comportamento Organizacional",n:"Delegação e Empowerment",t:14,d:10,h:8,revs:[]},
+{g:"Comportamento Organizacional",n:"Grupos e Equipes de Trabalho",t:39,d:10,h:4,revs:[]},
+{g:"Processo Decisório",n:"Processo Decisório (Tomada de Decisão)",t:75,d:11,h:7,revs:[]},
+{g:"Gestão da Qualidade",n:"Excelência e Qualidade nos Serviços Públicos (Gespública, MEGP)",t:75,d:10,h:5,revs:[]},
+{g:"Gestão de Pessoas",n:"Modelos Básicos de Gestão de Pessoas",t:15,d:10,h:8,revs:[]},
+{g:"Gestão de Pessoas",n:"Evolução e Tendências da Área de Gestão de Pessoas no Cenário Mundial",t:19,d:6,h:4,revs:[]},
+{g:"Gestão de Pessoas",n:"Evolução da Área de Gestão de Pessoas no Contexto Nacional",t:7,d:7,h:6,revs:[]},
+{g:"Gestão de Pessoas",n:"Gestão Estratégica de Pessoas e Planejamento Estratégico de Pessoas",t:31,d:10,h:9,revs:[]},
+{g:"Gestão de Pessoas",n:"Desempenho",t:75,d:12,h:11,revs:[]},
+{g:"Gestão de Pessoas › Recursos Humanos no Setor Público",n:"Administração de Pessoas no Setor Público",t:25,d:10,h:7,revs:[]},
+{g:"Gestão da Inovação e Empreendedorismo",n:"Conceitos e Teorias de Inovação e Empreendedorismo",t:7,d:7,h:3,revs:[]}
+]},
+{name:"Adm Geral",topics:AG()},
+{name:"Direito Administrativo e de Administração Pública",topics:DA()},
+{name:"Direito Administrativo",topics:DB()},
+{name:"Direito Constitucional",topics:DC()},
+{name:"Orçamento Público",topics:ORC()},
+{name:"Recursos Materiais",topics:RM()},
+{name:"Língua Portuguesa",topics:LP()}]};
+var S;
+function RM(){
+var r=[],g;
+function p(d,t,h,n){r.push({g:g,n:n,d:d,t:t,h:h,revs:[]})}
+g="Classificação de Materiais";
+p(5,5,5,"Noções de Classificação de Materiais");p(7,7,7,"Etapas da Classificação de Materiais");
+p(11,23,10,"Tipos de Classificação e Identificação de Materiais");
+g="Gestão de Estoques";
+p(10,13,8,"Noções de Gestão de Estoques");p(8,8,6,"Previsão para Estoques");
+p(10,25,9,"Avaliação de Estoques e Custos");p(11,39,10,"Sistemas de Reposição e Níveis de Estoque");
+p(10,23,9,"Planejamento e Controle de Estoques");p(10,13,9,"Inventário (Materiais)");
+p(4,6,4,"Lote Econômico de Compras (LEC)");p(2,2,1,"Planejamento das Necessidades de Materiais - MRP");
+g="Gestão de Almoxarifado";
+p(3,3,2,"Noções de Recebimento e Armazenagem");p(4,4,3,"Recebimento");
+p(10,22,7,"Armazenagem (Almoxarifado)");p(6,6,3,"Localização de Unidades e Layout (Almoxarifado)");
+g="Gestão de Compras";
+p(2,11,0,"Noções da Gestão de Compras");p(0,11,0,"Ciclo, Etapas e Modalidades de Compras");
+g="Logística";
+p(0,2,0,"Modalidades de Transporte");p(0,8,0,"Transportes e Distribuição de Materiais");
+g="Administração Patrimonial";p(0,5,0,"Administração Patrimonial");
+g="Administração de Materiais no Setor Público";
+p(0,10,0,"Decreto nº 9.373/2018 - Gestão de Bens Móveis no Âmbito da Administração Pública Federal");
+p(0,3,0,"Compras no Setor Público");
+g="Direito Administrativo › Licitações e Contratos (Lei nº 14.133/2021) › Licitações (arts. 11 a 88 da Lei nº 14.133/2021)";
+p(0,14,0,"Instrução do Processo Licitatório (arts. 18 a 27 da Lei nº 14.133/2021)");
+p(0,10,0,"Divulgação do Edital de Licitação (arts. 53 a 54 da Lei nº 14.133/2021)");
+g="Direito Administrativo › Legislação Esparsa sobre Licitações › Pesquisa de Preços e Cotação Eletrônica";
+p(0,10,0,"SICAF");
+return r;
+}
+function ORC(){
+var r=[],g,O="Orçamento Público",LR="Lei de Responsabilidade Fiscal - LRF (Lei Complementar nº 101/2000)",DC="Demonstrações Contábeis Aplicadas ao Setor Público",DP="Despesa Publica";
+function p(d,t,h,n){r.push({g:g,n:n,d:d,t:t,h:h,revs:[]})}
+g=O;p(1,1,0,"Conceito e Natureza Jurídica do Orçamento Público");p(19,73,16,"Princípios Orçamentários");
+g=O+" › Instrumentos Orçamentários na CF 88 (PPA, LDO e LOA)";
+p(10,17,10,"PPA - Plano Plurianual (CF/1988 e Lei nº 4.320/1964)");
+p(11,14,9,"LDO - Lei de Diretrizes Orçamentárias (CF/1988 e Lei nº 4.320/1964)");
+p(11,48,10,"LOA - Lei Orçamentária Anual (CF/1988 e Lei nº 4.320/1964)");
+p(11,24,7,"Tópicos Mesclados de PPA, LDO e LOA");
+p(10,17,9,"Vedações Constitucionais em Matéria Orçamentária (Art. 167 da CF/1988)");
+g="Ciclo Orçamentário";p(10,24,9,"Ciclo Orçamentário");
+g="Receita Pública (AFO e CPU)";
+p(10,40,7,"Conceitos Gerais (Orçamentária e Extraorçamentária, Afetação Patrimonial, Regularidade, Coercitividade)");
+p(5,55,4,"Classificação por Natureza da Receita");
+p(0,1,0,"Classificação da Receita por Esfera Orçamentária");
+p(0,1,0,"Classificação por Fonte / Destinação de Recursos");
+p(0,1,0,"Classificação da Receita por Identificador de Resultado Primário");
+p(0,8,0,"Estágios da Receita Pública");p(0,7,0,"Dívida Ativa");
+g="Despesa Pública (AFO e CPU)";
+p(0,14,0,"Conceitos Gerais sobre Despesa Pública");p(0,75,0,"Classificação da Despesa Orçamentária");
+p(0,51,0,"Estágios da Despesa Pública");
+g="Despesa Pública (AFO e CPU) › Dívida Pública (AFO e CPU)";
+p(0,11,0,"Dívida Fundada e Dívida Flutuante - Conceitos Gerais");p(0,47,0,"Restos a Pagar (RAP)");
+g="Despesa Pública (AFO e CPU)";p(0,10,0,"Despesas de Exercícios Anteriores (DEA)");
+g="Despesa Pública (AFO e CPU) › Suprimento de Fundos";p(0,17,0,"Regime de Adiantamento");
+g="Sistemas Estruturantes em Matéria Orçamentária e Financeira";
+p(0,9,0,"SIAFI");p(0,1,0,"SIAFEM");p(0,1,0,"SIOP, SIDOR");p(0,1,0,"SIAFIC (Decreto nº 10.540/2020)");
+g="Introdução à Contabilidade Aplicada ao Setor Público";
+p(0,25,0,"Regimes Orçamentário e Patrimonial e Exercício Financeiro");
+g="Aspectos Patrimoniais da Contabilidade Pública";
+p(0,3,0,"Avaliação de Elementos Patrimoniais Conforme o art. 106 da Lei nº 4.320/1964");
+g=DC;
+p(0,1,0,"Introdução às DCASP (Parte V, Capítulo 1 do MCASP e NBC TSP 11)");
+p(0,45,0,"Balanço Orçamentário (MCASP e NBC TSP 13)");p(0,30,0,"Balanço Financeiro");
+p(0,52,0,"Balanço Patrimonial (AFO e CPU)");p(0,35,0,"Demonstração das Variações Patrimoniais (DVP)");
+p(0,9,0,"Demonstração de Fluxo de Caixa (MCASP e NBC TSP 12)");p(0,1,0,"Notas Explicativas (AFO e CPU)");
+p(0,1,0,"Balancete");p(0,2,0,"Consolidação das Demonstrações Contábeis");
+p(0,10,0,"Tópicos Mesclados de Demonstrações Contábeis (MCASP, NBC TSP e Lei nº 4.320/1964)");
+g=LR;
+p(0,18,0,"Disposições Preliminares (arts. 1º e 2º da LRF)");p(0,48,0,"Planejamento e Orçamento Público (arts. 3º a 10 da LRF)");
+p(0,21,0,"Da Receita Pública (arts. 11 a 14 da LRF)");
+g=LR+" › Da Despesa Pública (arts. 15 a 24 da LRF)";
+p(0,13,0,"Geração de Despesa e Despesa Obrigatória de Caráter Continuado (arts. 15 a 17 da LRF)".replace("Caráter","Caráter"));
+p(0,50,0,"Despesas com Pessoal e Seguridade Social (arts. 18 a 24 da LRF)");
+g=LR;p(0,4,0,"Das Transferências Voluntárias (art. 25 da LRF)");
+p(0,3,0,"Da Destinação de Recursos para o Setor Privado (arts. 26 a 28 da LRF)");
+g=LR+" › Dívida Pública e Endividamento (arts. 29 a 42 da LRF)";
+p(0,18,0,"Definições, Limites e Recondução da Dívida (arts. 29 a 31 da LRF)");
+p(0,15,0,"Operações de Crédito (arts. 32 a 39 da LRF)");
+p(0,7,0,"Garantia, Contragarantia e Restos a Pagar (arts. 40 a 42 da LRF)");
+g=LR;p(0,5,0,"Gestão Patrimonial (arts. 43 a 47 da LRF)");
+g=LR+" › Transparência, Controle e Fiscalização (arts. 48 a 59 da LRF)";
+p(0,7,0,"Transparência da Gestão Fiscal (arts. 48 e 49 da LRF)");p(0,5,0,"Escrituração e Consolidação (arts. 50 e 51 da LRF)");
+p(0,7,0,"Relatório Resumido da Execução Orçamentária - RREO (arts. 52 e 53 da LRF)");
+p(0,12,0,"Relatório de Gestão Fiscal - RGF (arts. 54 e 55 da LRF)");
+p(0,9,0,"Controle da Gestão Fiscal (arts. 56 a 59 da LRF)");
+g=LR;p(0,2,0,"Disposições Finais e Transitórias (arts. 60 a 75 da LRF)");p(0,16,0,"Temas Mesclados sobre a LRF");
+g="Lei nº 4.320/1964";p(0,12,0,"Tópicos Mesclados e Demais Temas da Lei nº 4.320/1964");
+g="Direito Constitucional › Tributação e Orçamento › Finanças Públicas (arts. 163 a 169 da CF/1988)";
+p(0,24,0,"Dos Orçamentos (Finanças Públicas, arts. 165 a 169 da CF/1988)");
+return r;
+}
+function DC(){
+var r=[],g,G="Direitos e Garantias Fundamentais (arts. 5º a 17 da CF/1988)",J="Jurisprudência dos Tribunais Superiores sobre ";
+function p(d,t,h,n){r.push({g:g,n:n,d:d,t:t,h:h,revs:[]})}
+g="Teoria do Direito Constitucional";
+p(10,27,10,"Eficácia das Normas Constitucionais");
+p(5,5,4,"Aplicação das Normas Constitucionais no Tempo (Recepção, Repristinação, Desconstitucionalização)");
+p(10,21,8,"Métodos e Princípios de Interpretação das Normas Constitucionais");
+g="Princípios Fundamentais";
+p(20,63,20,"Dos Princípios Fundamentais da Constituição (arts. 1º a 4º da CF/1988)");
+g=G;
+p(8,13,5,"Características (Direitos Fundamentais)");p(2,4,2,"Gerações de Direitos Fundamentais");
+p(56,75,56,"Dos Direitos e Deveres Individuais e Coletivos (art. 5º da CF/1988)");
+g=G+" › Remédios Constitucionais (art. 5º, LXVIII a LXXIII e LXXVII da CF/1988)";
+p(6,6,6,"Habeas Corpus");p(6,19,6,"Mandado de Segurança");p(5,11,4,"Mandado de Injunção");
+p(3,11,3,"Habeas Data");p(5,13,5,"Ação Popular");p(7,17,7,"Questões Mescladas de Remédios Constitucionais");
+g=G+" › Dos Direitos Sociais (arts. 6º a 11 da CF/1988)";
+p(38,75,38,"Direitos Sociais e dos Trabalhadores (arts. 6º e 7º da CF/1988)");
+p(12,32,12,"Direitos Coletivos dos Trabalhadores (arts. 8º a 11 da CF/1988)");
+g=G+" › Da Nacionalidade (arts. 12 e 13 da CF/1988)";
+p(37,54,37,"Espécies de Nacionalidade (Brasileiros Natos e Naturalizados)");
+p(9,32,9,"Distinções Constitucionais entre Brasileiros Natos e Naturalizados");
+p(3,8,3,"Perda da Nacionalidade");p(3,11,3,"Extradição, Deportação, Expulsão e Banimento (da Nacionalidade)");
+p(0,2,0,"Dos Símbolos e Idioma da República (art. 13 da CF/1988)");
+g=G+" › Direitos Políticos (arts. 14 a 16 da CF/1988)";
+p(35,75,35,"Soberania Popular (Voto, Plebiscito, Referendo, Iniciativa Popular), Alistamento e Elegibilidade");
+p(20,29,20,"Inelegibilidades (Direitos Políticos)");p(2,16,2,"Perda e Suspensão dos Direitos Políticos");
+g=G;p(10,21,10,"Partidos Políticos (art. 17 da CF/1988)");
+g="Da Organização do Estado (arts. 18 a 43 da CF/1988)";
+p(2,27,2,"Da Organização Político-Administrativa (arts. 18 e 19 da CF/1988)");
+p(21,75,17,"União: Bens e Competências Exclusivas, Privativas, Comuns e Concorrentes (arts. 20 a 24 da CF/1988)");
+p(4,31,4,"Estados Federados - Organização, Competências, Bens (arts. 25 a 28 da CF/1988)");
+p(4,45,4,"Municípios - Organização e Competências (arts. 29 a 31 da CF/1988)");
+g="Controle de Constitucionalidade › Formas de Controle de Constitucionalidade";
+p(0,10,0,"Formas de Controle: Sistemas, Momentos, Modelos e Vias de Controle");
+p(4,9,3,"Controle Difuso (Incidental ou Incidenter Tantum)");
+g="Controle de Constitucionalidade › Formas de Controle › Ações de Controle Concentrado de Constitucionalidade";
+p(11,46,11,"Ação Direta de Inconstitucionalidade (ADI)");p(0,14,0,"Ação Declaratória de Constitucionalidade (ADC)".replace("Declaratória","Declaratória"));
+p(3,21,3,"Arguição de Descumprimento de Preceito Fundamental (ADPF)");
+g="Jurisprudência dos Tribunais Superiores em Matéria Constitucional";
+p(9,16,7,J+"Direitos e Deveres Individuais e Coletivos");p(1,7,0,J+"Remédios Constitucionais");
+p(2,5,2,J+"Direitos Sociais e dos Trabalhadores");p(1,1,1,J+"Nacionalidade");p(1,3,0,J+"Direitos Políticos");
+p(2,2,2,J+"Organização Político-Administrativa");
+p(10,18,8,J+"Organização, Competências e Bens dos Entes Federativos");
+p(6,17,5,J+"Controle de Constitucionalidade");
+return r;
+}
+function DB(){
+var r=[],g,D="Direito Administrativo",L84=" da Lei nº 8.429/1992)",L97=" da Lei nº 9.784/1999)",L14=" da Lei nº 14.133/2021)",LB=" da LINDB)",J="Jurisprudência dos Tribunais Superiores sobre ",LC=D+" › Licitações e Contratos (Lei nº 14.133/2021)";
+function p(d,t,h,n){r.push({g:g,n:n,d:d,t:t,h:h,revs:[]})}
+g=D;p(16,22,15,"Origem, Conceito e Fontes do Direito Administrativo");
+g=D+" › Regime Jurídico Administrativo";
+p(10,23,10,"Regime Jurídico da Administração e Regime Jurídico Administrativo");
+p(15,57,15,"Princípios Expressos, Explícitos ou Constitucionais");
+p(10,56,10,"Princípios Implícitos, Reconhecidos e Infraconstitucionais");
+g=D+" › Atos Administrativos";
+p(12,23,11,"Conceito de Atos Administrativos");
+p(10,23,10,"Elementos, Requisitos e Pressupostos (Atos Administrativos)");
+p(11,23,11,"Atributos ou Características dos Atos Administrativos");
+p(12,22,12,"Atos Administrativos: Espécies, Classificação, Fases de Constituição");
+p(11,22,10,"Desfazimento do Ato Administrativo (Anulação, Revogação, Cassação, Caducidade, Contraposição)");
+p(11,22,11,"Convalidação e Conversão dos Atos Administrativos");
+g=D+" › Poderes e Deveres da Administração";
+p(11,19,9,"Poder Vinculado e Discricionário");p(10,19,8,"Poder Regulamentar");p(10,18,10,"Poder Hierárquico");
+p(10,18,9,"Poder Disciplinar");p(10,18,10,"Poder de Polícia");
+p(10,18,10,"Abuso de Poder: Excesso de Poder e Desvio de Finalidade (Poderes da Administração)");
+p(5,7,5,"Deveres da Administração");p(10,18,9,"Tópicos Mesclados de Poderes da Administração");
+g=D+" › Controle da Administração";
+p(12,15,8,"Controle da Administração: Conceitos, Princípios, Abrangência e Classificações");
+p(10,40,9,"Controle Administrativo (Direito Administrativo)");
+g=D+" › Controle da Administração › Controle Legislativo ou Parlamentar";
+p(7,10,5,"Parlamentar Direto (Controle Político)");
+p(6,30,6,"Parlamentar Indireto (Tribunais de Contas e Controle Técnico-Financeiro)");
+g=D+" › Controle da Administração";p(5,40,5,"Controle Jurisdicional");
+g=D+" › Improbidade Administrativa (Lei nº 8.429/1992)";
+p(11,22,10,"Das Disposições Gerais (arts. 1º a 8º-A"+L84);p(10,22,9,"Dos Atos de Improbidade (arts. 9º a 11"+L84);
+p(10,21,9,"Das Penas (art. 12"+L84);p(1,1,1,"Da Declaração de Bens (art. 13"+L84);
+p(10,20,9,"Do Procedimento Administrativo e do Processo Judicial (arts. 14 a 18-A"+L84);
+p(10,20,9,"Das Disposições Penais (arts. 19 a 22"+L84);p(8,8,8,"Da Prescrição (arts. 23 a 23-C"+L84);
+p(10,20,9,"Tópicos Mesclados de Improbidade Administrativa (Lei nº 8.429/1992)");
+g=D+" › Processo Administrativo › Processo Administrativo Federal (Lei 9.784/1999)";
+p(1,14,0,"Disposições Gerais, Direitos e Deveres do Administrado (arts. 1º a 4º"+L97);
+p(0,13,0,"Trâmite do Processo (arts. 5º a 10 e 29 a 50"+L97);p(0,13,0,"Da Competência (arts. 11 a 17"+L97);
+p(0,13,0,"Dos Impedimentos e da Suspeição (arts. 18 a 21"+L97);
+p(0,13,0,"Forma, Tempo e Lugar dos Atos do Processo (arts. 22 a 25"+L97);
+p(0,13,0,"Da Comunicação dos Atos (arts. 26 a 28"+L97);
+p(0,13,0,"Da Desistência e Outros Casos de Extinção do Processo (arts. 51 e 52"+L97);
+p(0,13,0,"Da Anulação, Revogação e Convalidação (arts. 53 a 55"+L97);
+p(0,13,0,"Do Recurso Administrativo e da Revisão (arts. 56 a 65"+L97);
+p(0,4,0,"Dos Prazos e das Sanções (arts. 66 a 68"+L97);
+p(0,3,0,"Das Disposições Finais (arts. 69 e 70"+L97);p(0,13,0,"Tópicos Mesclados da Lei nº 9.784/1999");
+g=LC+" › Disposições Preliminares";
+p(0,8,0,"Do Âmbito de Aplicação (arts. 1º a 4º"+L14);p(0,8,0,"Princípios (art. 5º"+L14);
+p(3,9,3,"Das Definições (art. 6º"+L14);p(1,6,1,"Dos Agentes Públicos (arts. 7º a 10"+L14);
+g=LC+" › Licitações";
+p(0,4,0,"Objetivos, Fases e Formalidades (arts. 11 a 17"+L14);p(0,4,0,"Instrução do Processo Licitatório (arts. 18 a 27"+L14);
+p(0,4,0,"Modalidades de Licitação (arts. 28 a 32"+L14);p(0,3,0,"Critérios de Julgamento (arts. 33 a 39"+L14);
+p(0,3,0,"Disposições Setoriais, Compras, Serviços (arts. 40 a 52"+L14);
+p(0,4,0,"Divulgação do Edital de Licitação (arts. 53 a 54"+L14);
+p(0,3,0,"Fases da Licitação - Julgamento, Habilitação e Encerramento (arts. 55 a 71"+L14);
+p(0,3,0,"Contratação Direta, Inexigibilidade e Dispensa (arts. 72 a 75"+L14);
+p(0,3,0,"Alienações (arts. 76 e 77"+L14);p(0,3,0,"Instrumentos Auxiliares (arts. 78 a 88"+L14);
+g=LC+" › Contratos Administrativos";
+p(0,3,0,"Conceitos e Características dos Contratos Administrativos. Formalização dos Contratos (arts. 89 a 95"+L14);
+p(0,2,0,"Garantias (arts. 96 a 102"+L14);p(0,2,0,"Alocação de Riscos (art. 103"+L14);
+p(0,3,0,"Prerrogativas da Administração (art. 104"+L14);p(0,3,0,"Duração dos Contratos (arts. 105 a 114"+L14);
+p(0,3,0,"Execução dos Contratos (arts. 115 a art. 123"+L14);
+p(0,3,0,"Alteração dos Contratos e dos Preços (art. 124 a 136"+L14);
+p(0,3,0,"Hipóteses de Extinção dos Contratos (arts. 137 a 139"+L14);
+p(0,2,0,"Recebimento do Objeto do Contrato (art. 140"+L14);p(0,2,0,"Pagamentos (arts. 141 a 146"+L14);
+p(0,2,0,"Nulidade dos Contratos (arts. 147 a 150"+L14);
+p(0,2,0,"Meios Alternativos de Resolução de Controvérsias (arts. 151 a 154"+L14);
+g=LC+" › Irregularidades";
+p(0,5,0,"Infrações e Sanções Administrativas (arts. 155 a 163"+L14);
+p(0,3,0,"Impugnações, Pedidos de Esclarecimento e Recursos (arts. 164 a 168"+L14);
+p(1,5,1,"Controle das Contratações (arts. 169 a 173"+L14);
+g=LC+" › Disposições Gerais";
+p(0,10,0,"Portal Nacional de Contratações Públicas - PNCP (arts. 174 a 176"+L14);
+p(0,1,0,"Alterações Legislativas (arts. 177 a 180"+L14);
+p(0,4,0,"Disposições Transitórias e Finais (arts. 181 a 194"+L14);
+g=LC;p(0,30,0,"Tópicos Mesclados da Lei nº 14.133/2021");
+g=D+" › Jurisprudência dos Tribunais Superiores em Matéria Administrativa";
+p(0,9,0,J+"Atos Administrativos");p(0,6,0,J+"Controle da Administração Pública");
+p(0,4,0,J+"Improbidade Administrativa");p(0,1,0,J+"Licitações e Contratos Administrativos");
+p(0,6,0,J+"Poderes da Administração");p(0,5,0,J+"Princípios da Administração");
+p(0,1,0,J+"Processo Administrativo");
+g="Direito Penal › Crimes contra a Administração Pública";
+p(0,8,0,"Dos Crimes em Licitações e Contratos Administrativos (arts. 337-E a 337-P do CP)");
+g="Legislação Civil e Processual Civil Especial › Lei de Introdução às Normas do Direito Brasileiro (Decreto-Lei 4.657/42)";
+p(0,17,0,"Vigência das Leis (Publicação, Vigor, Vigência, Vacatio Legis, Contagem, Correções - art. 1º"+LB);
+p(0,17,0,"Continuidade e Revogação das Leis (Continuidade, Derrogação, Ab-rogação, Repristinação - art. 2º"+LB);
+p(0,17,0,"Obrigatoriedade, Aplicação, Interpretação e Integração das Leis (arts. 3º a 5º"+LB);
+p(0,17,0,"Conflitos no Tempo (Efeitos, Ato Jurídico Perfeito, Direito Adquirido, Coisa Julgada - art. 6º"+LB);
+p(1,16,1,"Eficácia das Leis no Espaço (Normas de Direito Internacional Privado - arts. 7º a 19"+LB);
+p(0,16,0,"Segurança Jurídica e Eficiência na Criação e Aplicação do Direito Público (arts. 20 a 30"+LB);
+g="Legislação Penal e Processual Penal Especial";
+p(0,25,0,"Lei nº 13.869/2019 - Lei de Abuso de Autoridade (antiga Lei nº 4.898/1965)");
+return r;
+}
+function DA(){
+var r=[],g,D="Direito Administrativo",SP=" (Serviços Públicos - Lei nº 8.987/1995)",L8=" da Lei nº 8.112/1990)",L84=" da Lei nº 8.429/1992)",L97=" da Lei nº 9.784/1999)",L14=" da Lei nº 14.133/2021)",L12=" da Lei nº 12.527/2011)",LG=" da Lei nº 13.709/2018 - LGPD)",CP=" do CP)",J="Jurisprudência dos Tribunais Superiores sobre ";
+function p(d,t,h,n){r.push({g:g,n:n,d:d,t:t,h:h,revs:[]})}
+g="Accountability e Transparência";p(1,8,0,"Accountability e Transparência");
+g="Modelos Teóricos de Gestão Pública";
+p(0,1,0,"Administração Patrimonialista");p(0,5,0,"Administração Burocrática");
+p(9,9,9,"Administração Gerencial (Nova Gestão Pública ou Modelo Pós-Burocrático)");
+p(0,1,0,"Tópico Mesclado de Modelos Teóricos de Gestão Pública");
+g="Auditoria Governamental e Controle › TCU (CF, LO e RI)";
+p(0,2,0,"Tomada e Prestação de Contas. Tomada de Contas Especial. Relatório de Gestão (LO e RI do TCU)");
+g=D;p(3,3,3,"Origem, Conceito e Fontes do Direito Administrativo");
+g=D+" › Regime Jurídico Administrativo";
+p(4,4,4,"Regime Jurídico da Administração e Regime Jurídico Administrativo");
+p(15,36,15,"Princípios Expressos, Explícitos ou Constitucionais");
+p(10,14,8,"Princípios Implícitos, Reconhecidos e Infraconstitucionais");
+g=D+" › Atos Administrativos";
+p(4,4,4,"Conceito de Atos Administrativos");
+p(10,18,10,"Elementos, Requisitos e Pressupostos (Atos Administrativos)");
+p(11,24,11,"Atributos ou Características dos Atos Administrativos");
+p(12,30,12,"Atos Administrativos: Espécies, Classificação, Fases de Constituição");
+p(11,45,10,"Desfazimento do Ato Administrativo (Anulação, Revogação, Cassação, Caducidade, Contraposição)");
+p(9,10,9,"Convalidação e Conversão dos Atos Administrativos");
+g=D+" › Poderes e Deveres da Administração";
+p(8,8,8,"Poder Vinculado e Discricionário");p(9,11,9,"Poder Regulamentar");p(9,9,8,"Poder Hierárquico");
+p(10,12,10,"Poder Disciplinar");p(10,27,10,"Poder de Polícia");
+p(6,7,6,"Abuso de Poder: Excesso de Poder e Desvio de Finalidade (Poderes da Administração)");
+p(1,1,1,"Deveres da Administração");p(10,12,8,"Tópicos Mesclados de Poderes da Administração");
+g=D+" › Organização Administrativa › Organização Administrativa da União";
+p(0,13,0,"Administração Direta (Órgãos Públicos)");p(0,51,0,"Administração Indireta");
+p(0,13,0,"Desconcentração e Descentralização");
+p(0,25,0,"Terceiro Setor (OSs, OSCIPs, Sistema S e Fundações de Apoio)");
+p(0,5,0,"Lei nº 13.303/2016 - Estatuto Jurídico da EP e SEM (arts. 1º a 27)");
+g=D+" › Responsabilidade Civil do Estado";
+p(0,17,0,"Conceitos Iniciais e Teorias da Responsabilidade");
+p(0,10,0,"Responsabilidade Objetiva das Empresas Estatais e das Prestadoras de Serviços Públicos");
+p(0,7,0,"Responsabilidade dos Agentes Públicos e Direito de Regresso");
+p(0,2,0,"Excludentes e Atenuantes de Responsabilidade");
+p(0,1,0,"Responsabilidade Civil por Atos Omissivos");
+p(0,1,0,"Responsabilidade por Atos Legislativos e Judiciais");
+p(0,2,0,"Casos Especiais (Danos decorrentes de Obra Pública, Responsabilidade dos Tabeliães, etc.)");
+p(0,3,0,"Tópicos Mesclados de Responsabilidade Civil do Estado");
+g=D+" › Serviços Públicos";
+p(0,6,0,"Conceitos"+SP);p(0,3,0,"Classificação de Serviços Públicos");p(0,8,0,"Princípios"+SP);
+g=D+" › Serviços Públicos › Concessões";
+p(0,11,0,"Deveres e Direitos (Usuários, Concedente, Concessionária, Licitações - Lei nº 8.987/1995)");
+p(0,14,0,"Autorização, Permissão e Concessão"+SP);p(0,10,0,"Formas de Extinção"+SP);
+p(0,1,0,"Intervenção"+SP);p(0,1,0,"Subconcessão"+SP);
+g=D+" › Serviços Públicos";
+p(0,6,0,"Convênios Administrativos");p(0,25,0,"Lei nº 11.079/2004 - Parceria Público-Privada (PPP)");
+p(0,12,0,"Lei nº 13.019/2014 - Estatuto das Parcerias");
+p(0,1,0,"Lei nº 13.460/2017 - Direitos Básicos do Usuário do Serviço Público");
+g=D+" › Controle da Administração";
+p(2,2,1,"Controle da Administração: Conceitos, Princípios, Abrangência e Classificações");
+p(8,8,5,"Controle Administrativo (Direito Administrativo)");
+g=D+" › Controle da Administração › Controle Legislativo ou Parlamentar";
+p(2,2,2,"Parlamentar Direto (Controle Político)");
+p(6,9,4,"Parlamentar Indireto (Tribunais de Contas e Controle Técnico-Financeiro)");
+g=D+" › Controle da Administração";
+p(0,1,0,"Controle Popular ou Social");p(5,8,5,"Controle Jurisdicional");
+g=D+" › Agentes Públicos";
+p(0,2,0,"Conceito para Agentes Públicos");p(0,5,0,"Classificação dos Agentes Públicos");
+p(0,6,0,"Funções, Cargos e Empregos Públicos");
+g=D+" › Agentes Públicos › Aspectos Constitucionais pertinentes aos Servidores Públicos";
+p(0,6,0,"Concurso Público");p(0,2,0,"Acessibilidade aos Cargos e Empregos Públicos");
+p(0,7,0,"Acumulação de Cargos e Empregos Públicos e Funções");p(0,6,0,"Estabilidade e Estágio Probatório");
+p(0,1,0,"Associação Sindical e Direito de Greve");p(0,1,0,"Direitos Sociais dos Servidores Públicos (art. 7º da CF)");
+p(0,4,0,"Remuneração (Componentes, Subsídio, Teto, Equiparação, Vinculação, Irredutibilidade, etc)");
+p(0,2,0,"Mandato Eletivo (art. 38 da CF)");p(0,3,0,"Regime Previdenciário (Aposentadoria, Pensão, RPPS)");
+g=D+" › Agentes Públicos › Lei nº 8.112/1990 - Estatuto dos Servidores Federais";
+p(0,2,0,"Disposições Preliminares e Abrangência (arts. 1º a 4º"+L8);
+p(0,50,0,"Formas de Provimento (arts. 5º a 32"+L8);p(0,9,0,"Vacância (arts. 33 a 35"+L8);
+p(0,7,0,"Remoção, Redistribuição e Substituição (arts. 36 a 39"+L8);
+p(0,8,0,"Vencimento e Remuneração (arts. 40 a 48"+L8);
+p(0,10,0,"Das Vantagens: Indenizações (arts. 49 a 60-E"+L8);
+p(0,6,0,"Das Gratificações e Adicionais (arts. 61 a 76"+L8);
+p(0,3,0,"Das Férias (arts. 77 a 80"+L8);
+p(0,16,0,"Das Licenças, Afastamentos e Concessões (arts. 81 a 99"+L8);
+p(0,2,0,"Do Tempo de Serviço (arts. 100 a 103"+L8);p(0,5,0,"Do Direito de Petição (arts. 104 a 115"+L8);
+p(0,58,0,"Do Regime Disciplinar (arts. 116 a 142"+L8);
+p(0,18,0,"Do Processo Administrativo Disciplinar (arts. 143 a 182"+L8);
+p(0,1,0,"Da Seguridade Social do Servidor (arts. 183 a 230"+L8);
+p(0,1,0,"Tópicos Mesclados de Estatuto de Servidores Federais (Lei nº 8.112/1990)");
+g=D+" › Agentes Públicos";
+p(0,1,0,"Lei nº 9.962/2000 - Regime de Emprego Público do Pessoal da Administração Federal");
+g=D+" › Improbidade Administrativa (Lei nº 8.429/1992)";
+p(9,13,9,"Das Disposições Gerais (arts. 1º a 8º-A"+L84);p(10,13,8,"Dos Atos de Improbidade (arts. 9º a 11"+L84);
+p(6,6,6,"Das Penas (art. 12"+L84);p(1,1,1,"Da Declaração de Bens (art. 13"+L84);
+p(4,4,4,"Do Procedimento Administrativo e do Processo Judicial (arts. 14 a 18-A"+L84);
+p(3,3,3,"Das Disposições Penais (arts. 19 a 22"+L84);p(1,1,1,"Da Prescrição (arts. 23 a 23-C"+L84);
+p(2,7,2,"Tópicos Mesclados de Improbidade Administrativa (Lei nº 8.429/1992)");
+g=D+" › Processo Administrativo › Processo Administrativo Federal (Lei 9.784/1999)";
+p(0,14,0,"Disposições Gerais, Direitos e Deveres do Administrado (arts. 1º a 4º"+L97);
+p(0,9,0,"Trâmite do Processo (arts. 5º a 10 e 29 a 50"+L97);p(0,8,0,"Da Competência (arts. 11 a 17"+L97);
+p(0,6,0,"Dos Impedimentos e da Suspeição (arts. 18 a 21"+L97);
+p(0,2,0,"Forma, Tempo e Lugar dos Atos do Processo (arts. 22 a 25"+L97);
+p(0,4,0,"Da Comunicação dos Atos (arts. 26 a 28"+L97);
+p(0,2,0,"Da Desistência e Outros Casos de Extinção do Processo (arts. 51 e 52"+L97);
+p(0,3,0,"Da Anulação, Revogação e Convalidação (arts. 53 a 55"+L97);
+p(0,8,0,"Do Recurso Administrativo e da Revisão (arts. 56 a 65"+L97);
+p(0,1,0,"Dos Prazos e das Sanções (arts. 66 a 68"+L97);p(0,7,0,"Tópicos Mesclados da Lei nº 9.784/1999");
+g=D+" › Licitações e Contratos (Lei nº 14.133/2021) › Disposições Preliminares";
+p(0,1,0,"Do Âmbito de Aplicação (arts. 1º a 4º"+L14);p(0,2,0,"Princípios (art. 5º"+L14);
+p(0,4,0,"Das Definições (art. 6º"+L14);p(0,1,0,"Dos Agentes Públicos (arts. 7º a 10"+L14);
+g=D+" › Licitações e Contratos (Lei nº 14.133/2021) › Licitações";
+p(0,3,0,"Objetivos, Fases e Formalidades (arts. 11 a 17"+L14);p(0,2,0,"Instrução do Processo Licitatório (arts. 18 a 27"+L14);
+p(0,7,0,"Modalidades de Licitação (arts. 28 a 32"+L14);p(0,1,0,"Critérios de Julgamento (arts. 33 a 39"+L14);
+p(0,1,0,"Disposições Setoriais, Compras, Serviços (arts. 40 a 52"+L14);
+p(0,4,0,"Fases da Licitação - Julgamento, Habilitação e Encerramento (arts. 55 a 71"+L14);
+p(0,6,0,"Contratação Direta, Inexigibilidade e Dispensa (arts. 72 a 75"+L14);
+p(0,2,0,"Alienações (arts. 76 e 77"+L14);p(0,2,0,"Instrumentos Auxiliares (arts. 78 a 88"+L14);
+g=D+" › Licitações e Contratos (Lei nº 14.133/2021) › Contratos Administrativos";
+p(0,6,0,"Conceitos e Características dos Contratos Administrativos. Formalização dos Contratos (arts. 89 a 95"+L14);
+p(0,1,0,"Garantias (arts. 96 a 102"+L14);p(0,1,0,"Alocação de Riscos (art. 103"+L14);
+p(0,1,0,"Prerrogativas da Administração (art. 104"+L14);p(0,1,0,"Duração dos Contratos (arts. 105 a 114"+L14);
+p(0,1,0,"Execução dos Contratos (arts. 115 a art. 123"+L14);
+p(0,5,0,"Alteração dos Contratos e dos Preços (art. 124 a 136"+L14);
+p(0,2,0,"Hipóteses de Extinção dos Contratos (arts. 137 a 139"+L14);
+p(0,1,0,"Recebimento do Objeto do Contrato (art. 140"+L14);p(0,1,0,"Pagamentos (arts. 141 a 146"+L14);
+p(0,1,0,"Nulidade dos Contratos (arts. 147 a 150"+L14);
+p(0,1,0,"Meios Alternativos de Resolução de Controvérsias (arts. 151 a 154"+L14);
+g=D+" › Licitações e Contratos (Lei nº 14.133/2021) › Irregularidades";
+p(0,1,0,"Infrações e Sanções Administrativas (arts. 155 a 163"+L14);
+p(0,1,0,"Impugnações, Pedidos de Esclarecimento e Recursos (arts. 164 a 168"+L14);
+p(0,1,0,"Controle das Contratações (arts. 169 a 173"+L14);
+g=D+" › Licitações e Contratos (Lei nº 14.133/2021) › Disposições Gerais";
+p(0,1,0,"Alterações Legislativas (arts. 177 a 180"+L14);
+g=D+" › Licitações e Contratos (Lei nº 14.133/2021)";
+p(0,5,0,"Tópicos Mesclados da Lei nº 14.133/2021");
+g=D+" › Acesso à Informação › Lei nº 12.527/2011 - Lei de Acesso à Informação";
+p(0,6,0,"Disposições Gerais (arts. 1º a 5º"+L12);p(1,4,1,"Do Acesso a Informações e da sua Divulgação (arts. 6º a 9º"+L12);
+p(0,4,0,"Do Procedimento de Acesso à Informação (arts. 10 a 20"+L12);
+p(0,5,0,"Das Restrições de Acesso à Informação (arts. 21 a 31"+L12);
+p(0,1,0,"Das Responsabilidades (arts. 32 a 34"+L12);p(0,4,0,"Tópicos Mesclados da Lei nº 12.527/2011");
+g=D+" › Acesso à Informação";p(0,1,0,"Decreto nº 7.724/2012 - Regulamenta a LAI");
+g=D+" › Jurisprudência dos Tribunais Superiores em Matéria Administrativa";
+p(0,1,0,J+"Administração Indireta");p(0,1,0,J+"Agente Públicos");p(0,1,0,J+"Associação e Direito de Greve");
+p(0,1,0,J+"Atos Administrativos");p(0,1,0,J+"Controle da Administração Pública");
+p(0,1,0,J+"Improbidade Administrativa");p(0,1,0,J+"Licitações e Contratos Administrativos");
+p(0,1,0,J+"Poderes da Administração");p(0,1,0,J+"Princípios da Administração");
+p(0,1,0,J+"Processo Administrativo");p(0,2,0,J+"Processo Administrativo Disciplinar");
+p(0,4,0,J+"Responsabilidade Civil do Estado");p(0,1,0,J+"Serviços Públicos");
+g="Direito Constitucional › Administração Pública (arts. 37 a 43 da CF/1988)";
+p(13,22,12,"Dos Servidores Públicos (arts. 39 a 41 da CF/1988)");
+g="Direito Digital › LGPD (Lei nº 13.709/2018)";
+p(0,6,0,"Disposições Preliminares (arts. 1º a 6º"+LG);
+g="Direito Digital › LGPD › Do Tratamento de Dados Pessoais (arts. 7º a 16)";
+p(0,2,0,"Dos Requisitos para o Tratamento de Dados Pessoais (arts. 7º a 10"+LG);
+p(0,2,0,"Do Tratamento de Dados Pessoais Sensíveis (arts. 11 a 13"+LG);
+p(0,1,0,"Do Tratamento de Dados Pessoais de Crianças e de Adolescentes (art. 14"+LG);
+p(0,1,0,"Do Término do Tratamento de Dados (arts. 15 a 16"+LG);
+g="Direito Digital › LGPD (Lei nº 13.709/2018)";p(0,1,0,"Dos Direitos do Titular (arts. 17 a 22"+LG);
+g="Direito Digital › LGPD › Do Tratamento de Dados Pessoais pelo Poder Público (arts. 23 a 32)";
+p(0,1,0,"Das Regras para Tratamento de Dados Pessoais (arts. 23 a 30"+LG);
+g="Direito Digital › LGPD (Lei nº 13.709/2018)";p(0,1,0,"Da Transferência Internacional de Dados (arts. 33 a 36"+LG);
+g="Direito Digital › LGPD › Dos Agentes de Tratamento de Dados Pessoais (arts. 37 a 45)";
+p(0,1,0,"Do Controlador e do Operador (arts. 37 a 40"+LG);
+p(0,1,0,"Do Encarregado pelo Tratamento de Dados Pessoais (art. 41"+LG);
+p(0,1,0,"Da Responsabilidade e do Ressarcimento de Danos (arts. 42 a 45"+LG);
+g="Direito Digital › LGPD › Da Segurança e das Boas Práticas (arts. 46 a 51)";
+p(0,1,0,"Da Segurança e do Sigilo de Dados (arts. 46 a 49"+LG);
+p(0,1,0,"Das Boas Práticas e da Governança (arts. 50 a 51"+LG);
+g="Direito Digital › LGPD › Da Fiscalização (arts. 52 a 54)";
+p(0,1,0,"Das Sanções Administrativas (arts. 52 a 54"+LG);
+g="Direito Digital › LGPD › Da ANPD e do CNPD (arts. 55-A a 58-B)";
+p(0,1,0,"Da ANPD (arts. 55-A a 55-M"+LG);p(0,1,0,"Do CNPD (arts. 58-A a 58-B"+LG);
+g="Direito Penal › Crimes contra a Administração Pública › Crimes Praticados por Funcionário Público (arts. 312 a 327 do CP)";
+p(0,3,0,"Funcionário Público para Fins Penais (art. 327"+CP);p(0,14,0,"Peculato (art. 312"+CP);
+p(0,1,0,"Peculato Mediante Erro de Outrem (art. 313"+CP);
+p(0,1,0,"Inserção de Dados Falsos em Sistema de Informações (art. 313-A"+CP);
+p(0,1,0,"Modificação ou Alteração Não Autorizada de Sistema de Informações (art. 313-B"+CP);
+p(0,1,0,"Extravio, Sonegação ou Inutilização de Livro ou Documento (art. 314"+CP);
+p(0,1,0,"Emprego Irregular de Verbas ou Rendas Públicas (art. 315"+CP);
+p(0,9,0,"Concussão e Excesso de Exação (art. 316"+CP);p(0,6,0,"Corrupção Passiva (art. 317"+CP);
+p(0,1,0,"Facilitação de Contrabando ou Descaminho (art. 318"+CP);
+p(0,3,0,"Prevaricação (arts. 319 e 319-A"+CP);p(0,3,0,"Condescendência Criminosa (art. 320"+CP);
+p(0,3,0,"Advocacia Administrativa (art. 321"+CP);p(0,1,0,"Abandono de Função (art. 323"+CP);
+p(0,1,0,"Exercício Funcional Ilegalmente Antecipado ou Prolongado (art. 324"+CP);
+p(0,1,0,"Violação de Sigilo Funcional (art. 325"+CP);
+p(0,1,0,"Questões Mescladas sobre Crimes Praticados por Funcionário Público contra a Administração em Geral (arts. 312 a 327 do CP)");
+g="Direito Penal › Crimes contra a Administração Pública";
+p(0,1,0,"Dos Crimes em Licitações e Contratos Administrativos (arts. 337-E a 337-P do CP)");
+g="Direito Penal › Jurisprudência dos Tribunais Superiores em Matéria Penal";
+p(0,1,0,"Jurisprudência sobre Crimes Praticados por Funcionário Público Contra a Administração em Geral");
+g="Legislação Específica dos Tribunais Federais › Legislação do CNJ › Resoluções do CNJ";
+p(0,1,0,"Resolução CNJ nº 347/2020 - Política de Governança das Contratações Públicas no Poder Judiciário");
+g="Legislação Específica dos Tribunais Federais";
+p(0,5,0,"Lei nº 11.416/2006 - Servidores do Poder Judiciário da União");
+return r;
+}
+function AG(){
+var TA="Teorias Administrativas",CL=TA+" › Abordagem Clássica da Administração",DO=TA+" › Teoria do Desenvolvimento Organizacional e Mudança Organizacional",PP="Processo de Planejamento",QU="Gestão da Qualidade",MF=QU+" › Métodos e Ferramentas",GP="Gestão de Pessoas",CO="Comunicação",PD="Processo de Direção",PO="Processo de Organização",CP="Comportamento Organizacional",GPR="Gestão por Processos (BPM CBOK, Ciclo PDCA, 6 Sigma etc.)";
+// [grupo, conteúdo, feitas, total, acertos]
+var r=[
+[TA,"Introdução (Conceitos, Evolução Histórica, Princípios, Abordagens Prescritivas e Normativas)",2,2,1],
+[CL,"Aspectos Gerais e Origens",1,1,1],
+[CL,"Escola da Administração Científica",4,4,3],
+[CL,"Escola da Teoria Clássica",11,15,11],
+[TA,"Teoria das Relações Humanas (Abordagem Humanística da Administração)",2,2,2],
+[TA+" › Abordagem Neoclássica da Administração","Administração por Objetivos (APO)",2,2,2],
+[TA,"Teoria da Burocracia",7,8,7],
+[TA,"Teoria Estruturalista (Abordagem Estruturalista da Administração)",2,2,2],
+[TA,"Teoria Comportamental",3,3,3],
+[DO,"Teoria do Desenvolvimento Organizacional",8,8,4],
+[DO,"Mudança Organizacional",10,20,6],
+[TA,"Teoria dos Sistemas (Abordagem Sistêmica da Administração)",10,10,7],
+[TA,"Teoria Contingencial (Abordagem Contingencial da Administração)",6,10,5],
+[TA,"O Papel do Homem nas Diversas Teorias",1,1,1],
+[TA,"Tópico Mesclado de Teorias Administrativas",2,2,2],
+["Modelos Teóricos de Gestão Pública","Administração Gerencial (Nova Gestão Pública ou Modelo Pós-Burocrático)",10,24,7],
+["Evolução da APU no Brasil","A Reforma Burocrática no Brasil",10,14,7],
+["Evolução da APU no Brasil","A Reforma Gerencial no Brasil",11,30,10],
+[PP,"Introdução ao Processo de Planejamento (Diretrizes, Princípios, Características, Etapas, Níveis)",11,25,7],
+[PP,"Planejamento Estratégico",10,32,7],
+[PP,"Intenção Estratégica ou Desenvolvimento Institucional",10,16,8],
+[PP,"Diagnóstico de Ambiente Organizacional - Matriz SWOT",10,31,8],
+[PP,"Estratégia e Vantagem Competitiva",10,31,8],
+[PP,"Balanced Scorecard (BSC)",10,43,9],
+[PP,"Redes e Alianças",2,2,2],
+[PP,"Planejamento Tático",4,4,3],
+[PP,"Planejamento Operacional",2,2,1],
+[PO,"Desenho Organizacional (Conceitos, Tipos, Centralização e Descentralização)",11,54,8],
+[PO,"Departamentalização (Conceitos e Tipos)",9,35,7],
+[PD,"Introdução ao Processo de Direção (Conceito e Características)",1,1,0],
+[PD,"Liderança",11,81,10],
+["Processo de Controle e Avaliação","Processo de Controle e Avaliação",9,10,8],
+[CP,"Cultura Organizacional",10,34,7],
+[CP,"Motivação",12,75,4],
+[CO,"Comunicação no Processo de Gestão",10,26,6],
+[CO,"Comunicação na Gestão Pública e Gestão de Redes Organizacionais",7,7,5],
+["Processo Decisório","Processo Decisório (Tomada de Decisão)",11,37,7],
+[GPR,"Conceitos Gerais sobre Gestão por Processos",12,35,10],
+[GPR,"BPM, BPMN e CBOK",6,6,4],
+[QU,"Principais Teóricos - Gurus da Qualidade",2,2,2],
+[QU+" › Normas ISO (Gestão da Qualidade)","NBR ISO 9000 - Sistemas de Gestão da Qualidade - Fundamentos e Vocabulário",3,3,3],
+[MF,"Diagrama de Causa e Efeito - Ishikawa",5,5,5],
+[MF,"Plano 5W2h",1,1,1],
+[MF,"Método 5S",1,1,1],
+[MF,"Diagrama de Pareto",4,4,4],
+[MF,"14 Princípios de Deming",3,3,2],
+[MF,"Benchmarking",4,4,3],
+[MF,"Brainstorming e Brainwriting",2,2,2],
+[MF,"Reengenharia",4,4,4],
+[MF,"Kaizen",1,1,1],
+[MF,"Outros Métodos e Ferramentas",4,5,1],
+[MF,"Tópico Mesclado de Métodos e Ferramentas",5,5,5],
+[QU,"Modelo de Excelência Gerencial (FNQ)",8,8,5],
+[QU,"Excelência e Qualidade nos Serviços Públicos (Gespública, MEGP)",10,30,5],
+[GP,"Recrutamento (Gestão de Pessoas)",10,12,9],
+[GP,"Seleção (Gestão de Pessoas)",10,19,8],
+[GP,"Análise e Desenho de Cargos",10,20,8],
+[GP,"Desempenho",10,75,9],
+[GP,"Treinamento, Desenvolvimento e Educação (TDeE)",8,22,4],
+["Gestão de Projetos (PMBOK)","Noções Introdutórias de Administração ou Gestão de Projetos",10,33,9]
+];
+return r.map(function(a){return{g:a[0],n:a[1],d:a[2],t:a[3],h:a[4],revs:[]}});
+}
+function LP(){
+var r=[];
+r.push({g:"Ortografia",n:"Ortografia - Casos Gerais e Emprego das Letras",d:0,t:1,h:0,revs:[]});
+r.push({g:"Ortografia",n:"Fatos da Língua Portuguesa (Porque, Por Que, Porquê e Por Quê; Onde, Aonde e Donde; Há e A, etc)",d:0,t:4,h:0,revs:[]});
+r.push({g:"Ortografia",n:"Inicial Maiúscula",d:0,t:1,h:0,revs:[]});
+r.push({g:"Ortografia",n:"Acentuação",d:0,t:3,h:0,revs:[]});
+r.push({g:"Ortografia",n:"Uso do Hífen",d:0,t:2,h:0,revs:[]});
+r.push({g:"Ortografia",n:"Questões Mescladas de Ortografia",d:0,t:10,h:0,revs:[]});
+r.push({g:"Morfologia",n:"Formação e Estrutura das Palavras",d:0,t:27,h:0,revs:[]});
+r.push({g:"Morfologia › Classes de Palavras › Artigo",n:"Artigo",d:0,t:1,h:0,revs:[]});
+r.push({g:"Morfologia › Classes de Palavras › Substantivo",n:"Substantivo",d:0,t:3,h:0,revs:[]});
+r.push({g:"Morfologia › Classes de Palavras › Adjetivo",n:"Adjetivo",d:0,t:7,h:0,revs:[]});
+r.push({g:"Morfologia › Classes de Palavras › Verbo",n:"Conjugação. Reconhecimento e Emprego dos Modos e Tempos Verbais",d:0,t:3,h:0,revs:[]});
+r.push({g:"Morfologia › Classes de Palavras › Verbo",n:"Correlação Verbal",d:0,t:2,h:0,revs:[]});
+r.push({g:"Morfologia › Classes de Palavras › Verbo",n:"Locução Verbal",d:0,t:1,h:0,revs:[]});
+r.push({g:"Morfologia › Classes de Palavras › Verbo",n:"Questões Variadas de Verbo",d:0,t:2,h:0,revs:[]});
+r.push({g:"Morfologia › Classes de Palavras › Pronomes",n:"Pronomes Pessoais",d:0,t:2,h:0,revs:[]});
+r.push({g:"Morfologia › Classes de Palavras › Pronomes",n:"Pronomes de Tratamento",d:0,t:1,h:0,revs:[]});
+r.push({g:"Morfologia › Classes de Palavras › Pronomes",n:"Pronomes Possessivos",d:0,t:1,h:0,revs:[]});
+r.push({g:"Morfologia › Classes de Palavras › Pronomes",n:"Pronomes Demonstrativos",d:0,t:5,h:0,revs:[]});
+r.push({g:"Morfologia › Classes de Palavras › Pronomes",n:"Pronomes Relativos",d:0,t:3,h:0,revs:[]});
+r.push({g:"Morfologia › Classes de Palavras › Pronomes",n:"Questões Mescladas sobre Pronomes",d:0,t:2,h:0,revs:[]});
+r.push({g:"Morfologia › Classes de Palavras › Advérbio",n:"Advérbio",d:0,t:9,h:0,revs:[]});
+r.push({g:"Morfologia › Classes de Palavras › Preposição",n:"Preposição",d:0,t:6,h:0,revs:[]});
+r.push({g:"Morfologia › Classes de Palavras › Conjunção",n:"Conjunção",d:0,t:7,h:0,revs:[]});
+r.push({g:"Morfologia › Classes de Palavras › Interjeição",n:"Interjeição",d:0,t:1,h:0,revs:[]});
+r.push({g:"Morfologia › Classes de Palavras",n:"Questões Variadas de Classe de Palavras",d:0,t:8,h:0,revs:[]});
+r.push({g:"Semântica",n:"Sinônimos e Antônimos",d:0,t:33,h:0,revs:[]});
+r.push({g:"Semântica",n:"Denotação e Conotação",d:0,t:45,h:0,revs:[]});
+r.push({g:"Sintaxe",n:"Frase, Oração e Período",d:0,t:6,h:0,revs:[]});
+r.push({g:"Sintaxe › Funções Sintáticas › Termos Essenciais da Oração",n:"Sujeito",d:0,t:6,h:0,revs:[]});
+r.push({g:"Sintaxe › Funções Sintáticas › Termos Essenciais da Oração",n:"Predicado",d:0,t:5,h:0,revs:[]});
+r.push({g:"Sintaxe › Funções Sintáticas",n:"Transitividade Verbal e Termos Integrantes (Objeto Direto e Indireto, Complemento Nominal e Agente da Passiva)",d:0,t:6,h:0,revs:[]});
+r.push({g:"Sintaxe › Funções Sintáticas",n:"Termos Acessórios (Adjunto Adnominal, Adjunto Adverbial e Aposto). Vocativo",d:0,t:5,h:0,revs:[]});
+r.push({g:"Sintaxe › Funções Sintáticas",n:"Adjunto adnominal x Complemento Nominal",d:0,t:5,h:0,revs:[]});
+r.push({g:"Sintaxe",n:"Orações Coordenadas",d:0,t:1,h:0,revs:[]});
+r.push({g:"Sintaxe",n:"Orações Subordinadas Substantivas",d:0,t:3,h:0,revs:[]});
+r.push({g:"Sintaxe",n:"Orações Subordinadas Adjetivas",d:0,t:3,h:0,revs:[]});
+r.push({g:"Sintaxe",n:"Orações Subordinadas Adverbiais",d:0,t:16,h:0,revs:[]});
+r.push({g:"Sintaxe",n:"Orações Reduzidas",d:0,t:8,h:0,revs:[]});
+r.push({g:"Sintaxe",n:"Funções Sintáticas dos Pronomes Relativos",d:0,t:10,h:0,revs:[]});
+r.push({g:"Sintaxe",n:"Função Sintática dos Pronomes Pessoais Átonos",d:0,t:5,h:0,revs:[]});
+r.push({g:"Sintaxe",n:"Questões Mescladas de Sintaxe",d:0,t:15,h:0,revs:[]});
+r.push({g:"Pontuação",n:"Pontuação (Ponto, Vírgula, Travessão, Aspas, Parênteses, etc)",d:0,t:85,h:0,revs:[]});
+r.push({g:"Regência",n:"Regência Nominal e Verbal (Casos Gerais)",d:0,t:28,h:0,revs:[]});
+r.push({g:"Regência",n:"Crase",d:0,t:13,h:0,revs:[]});
+r.push({g:"Concordância",n:"Concordância (Verbal e Nominal)",d:0,t:84,h:0,revs:[]});
+r.push({g:"Vozes",n:"Vozes (Voz Passiva e Voz Ativa)",d:0,t:80,h:0,revs:[]});
+r.push({g:"Coerência e Coesão",n:"Coerência. Coesão (Anáfora, Catáfora, Uso dos Conectores - Pronomes Relativos, Conjunções, etc)",d:0,t:83,h:0,revs:[]});
+r.push({g:"Tipos de Discurso",n:"Tipos de Discurso (Direto, Indireto e Indireto Livre)",d:0,t:76,h:0,revs:[]});
+r.push({g:"Linguagem › Figuras de Linguagem",n:"Figuras de Linguagem",d:0,t:83,h:0,revs:[]});
+r.push({g:"Interpretação de Textos",n:"Interpretação de Textos (Compreensão)",d:0,t:94,h:0,revs:[]});
+r.push({g:"Tipologia e Gênero Textual",n:"Tipologia e Gênero Textual",d:0,t:18,h:0,revs:[]});
+r.push({g:"Reescrita de Frases",n:"Reescrita de Frases. Substituição de Palavras ou Trechos de Texto.",d:0,t:85,h:0,revs:[]});
+r.push({g:"Clareza e Correção",n:"Clareza e Correção",d:0,t:31,h:0,revs:[]});
+r.push({g:"Redação Oficial › Manual de Redação da Presidência da República (MRPR) › Definição e Atributos da Redação Oficial",n:"Definição e Atributos da Redação Oficial",d:0,t:16,h:0,revs:[]});
+r.push({g:"Redação Oficial › Manual de Redação da Presidência da República (MRPR) › Pronomes de Tratamento (Redação oficial)",n:"Conceitos, Uso e Concordância (Pronomes de Tratamento)",d:0,t:19,h:0,revs:[]});
+r.push({g:"Redação Oficial › Manual de Redação da Presidência da República (MRPR) › Pronomes de Tratamento (Redação oficial)",n:"Vocativos",d:0,t:4,h:0,revs:[]});
+r.push({g:"Redação Oficial › Manual de Redação da Presidência da República (MRPR) › Fechos e Identificação do Signatário",n:"Fechos e Identificação do Signatário",d:0,t:4,h:0,revs:[]});
+r.push({g:"Redação Oficial › Manual de Redação da Presidência da República (MRPR) › Padrão Ofício",n:"Definição de Padrão Ofício e Documentos",d:0,t:10,h:0,revs:[]});
+r.push({g:"Redação Oficial › Manual de Redação da Presidência da República (MRPR) › Padrão Ofício",n:"Partes do Documento (Padrão Ofício)",d:0,t:6,h:0,revs:[]});
+r.push({g:"Redação Oficial › Manual de Redação da Presidência da República (MRPR) › Padrão Ofício",n:"Formatação (Páginas, Texto, Numeração)",d:0,t:1,h:0,revs:[]});
+r.push({g:"Redação Oficial › Manual de Redação da Presidência da República (MRPR) › Tipos de Documentos (Redação Oficial)",n:"Exposição de Motivos e Mensagem",d:0,t:3,h:0,revs:[]});
+r.push({g:"Redação Oficial › Manual de Redação da Presidência da República (MRPR) › Tipos de Documentos (Redação Oficial)",n:"Correio Eletrônico (Redação Oficial)",d:0,t:3,h:0,revs:[]});
+r.push({g:"Redação Oficial › Manual de Redação da Presidência da República (MRPR)",n:"Julgamento de Trechos quanto à Correção (Red. Oficial)",d:0,t:19,h:0,revs:[]});
+r.push({g:"Redação Oficial › Manual de Redação da Presidência da República (MRPR)",n:"Tópicos Variados do MRPR",d:0,t:2,h:0,revs:[]});
+r.push({g:"Redação Oficial",n:"Ortografia e Gramática (redação Oficial)",d:0,t:0,h:0,revs:[]});
+return r;
+}
+function migrateNotes(){if(S.notes){var f=S.subjects[0];if(!f.notes)f.notes=S.notes;S.notes="";save()}}
+function addMissing(){var have={};S.subjects.forEach(function(x){have[x.name]=1});var ch=false;DEFAULT.subjects.forEach(function(x){if(!have[x.name]){S.subjects.push(JSON.parse(JSON.stringify(x)));ch=true}});if(ch)save()}
+function load(){var s=null;try{s=localStorage.getItem(KEY)}catch(e){}
+if(s){try{S=JSON.parse(s);addMissing();return}catch(e){}}
+S=JSON.parse(JSON.stringify(DEFAULT));
+try{var o=localStorage.getItem("painel-revisao-v2");if(o){o=JSON.parse(o);S.notes=o.notes||"";S.cfg=o.cfg||S.cfg;var m={};o.subjects.forEach(function(s){s.topics.forEach(function(x){m[x.n]=x})});S.subjects[0].topics.forEach(function(x){var p=m[x.n];if(p){x.d=p.d;x.h=p.h;x.t=Math.max(x.t,p.t);x.revs=p.revs||[]}})}}catch(e){}
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+var OPN={},LIM=10,CAL=false;
+function fix(){if(S.cfg.goal==null)S.cfg.goal=5;if(!S.v4){S.v4=1;S.filter="todo"}if(!S.v5){S.v5=1;S.cfg.goal=5;S.cur=-1}if(!S.start)S.start=new Date().toISOString();save()}
+function dk(d){return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
+function prog(x){return x.revs.length?1:0}
+function sp(s){var n=s.topics.length;if(!n)return 0;var a=0;s.topics.forEach(function(x){a+=prog(x)});return Math.floor(a/n*100)}
+function dayData(){var map={},seen={},first=null;
+S.subjects.forEach(function(sb,si){sb.topics.forEach(function(x,i){x.revs.forEach(function(v){var d=new Date(v),k=dk(d),u=si+"-"+i+"-"+k;if(!seen[u]){seen[u]=1;map[k]=(map[k]||0)+1}if(!first||d<first)first=d})})});
+return{map:map,first:first}}
+function timeline(){var dd=dayData(),s0=new Date(S.start||Date.now());s0.setHours(0,0,0,0);var f=dd.first?new Date(dd.first):s0;f.setHours(0,0,0,0);var st=f<s0?f:s0;var tk=dk(new Date()),days=[],c=new Date(st),lim=0;
+while(lim++<4000){var k=dk(c);days.push({d:new Date(c),k:k,n:dd.map[k]||0,today:k==tk});if(k==tk)break;c.setDate(c.getDate()+1)}
+return days}
+function stats(){var n=0,r=0,d=0,t=0,h=0,p=0;
+S.subjects.forEach(function(s){s.topics.forEach(function(x){n++;p+=prog(x);if(x.revs.length)r++;d+=x.d;t+=x.t;h+=x.h})});
+var dd=dayData(),g=S.cfg.goal||5,hoje=dd.map[dk(new Date())]||0,st=0,c=new Date();
+if((dd.map[dk(c)]||0)<g)c.setDate(c.getDate()-1);
+while((dd.map[dk(c)]||0)>=g){st++;c.setDate(c.getDate()-1)}
+return{n:n,r:r,d:d,t:t,h:h,pg:n?Math.floor(p/n*100):0,hoje:hoje,streak:st}}
+function done100(s){return s.topics.every(function(x){return x.revs.length})}
+function focoList(){
+var by={};S.subjects.forEach(function(s){by[s.name]=s});
+var free=S.subjects.filter(function(s){return !done100(s)}).sort(function(a,b){return sp(b)-sp(a)}).map(function(s){return s.name});
+var ch=false,need=0;
+if(!S.foco){S.foco=[];need=3;ch=true}
+else{var keep=S.foco.filter(function(n){return by[n]&&!done100(by[n])});need=S.foco.length-keep.length;if(need){S.foco=keep;ch=true}}
+free.forEach(function(n){if(need>0&&S.foco.length<3&&S.foco.indexOf(n)<0){S.foco.push(n);need--}});
+if(ch)save();return S.foco}
+function linha(s,i,on){var rv=0,d=0,t=0,h=0;s.topics.forEach(function(x){if(x.revs.length)rv++;d+=x.d;t+=x.t;h+=x.h});var p=sp(s);
+return '<div class="sub'+(on?' fc':'')+'"><div class="top"><h2>'+s.name+'</h2><b>'+p+'%</b></div><div class="bar" style="margin-top:6px"><i style="background:var(--ac);width:'+p+'%"></i></div>'+
+'<div class="info">Questões '+d+'/'+t+' · acerto '+(d?pc(h,d)+'%':'–')+' · revisados '+rv+'/'+s.topics.length+'</div>'+
+'<div class="row"><button class="b'+(on?' p':'')+'" data-s="'+i+'">Abrir</button>'+(done100(s)?'<span>Concluída ✓</span>':'<button class="b" data-foco="'+i+'">'+(on?'Tirar do foco':'☆ Focar')+'</button>')+'</div></div>'}
+function materias(){var f=focoList(),a='',b=[];
+S.subjects.forEach(function(s,i){if(f.indexOf(s.name)>=0)a+=linha(s,i,true);else b.push({s:s,i:i})});
+b.sort(function(x,y){return sp(y.s)-sp(x.s)});
+return '<div class="gh">🎯 Em foco ('+f.length+' de 3) — termine antes de abrir outras</div>'+(a||'<div class="hint">Nenhuma matéria em foco. Toque em ☆ Focar abaixo.</div>')+
+(b.length?'<div class="gh">📚 Depois ('+b.length+')</div>'+b.map(function(o){return linha(o.s,o.i,false)}).join(''):'')}
+function geral(){
+var g=S.cfg.goal||5,tl=timeline(),L=tl.length,n=tl[L-1].n,ok=0,miss=0,best=0,cur=0,ml=[],by={};
+tl.forEach(function(x){by[x.k]=x;if(x.n>=g){ok++;cur++;if(cur>best)best=cur}else if(!x.today){miss++;cur=0;ml.push(x)}});
+var cm=0;for(var j=L-2;j>=0&&tl[j].n<g;j--)cm++;
+var done=n>=g,pct=Math.min(100,Math.round(n/g*100)),tot=ok+miss,rate=tot?Math.round(ok/tot*100):0;
+var h=materias()+'<div class="gh">📅 Meta de hoje</div><div class="t '+(done?'review':'more')+'"><div class="top"><h2>'+n+' / '+g+' conteúdos estudados hoje</h2><span class="badge">'+(done?'Meta cumprida ✓':'Faltam '+(g-n))+'</span></div><div class="info">Conta cada tópico diferente marcado como revisado no dia. Mínimo de '+g+' por dia.</div><div class="bar big"><i style="width:'+pct+'%"></i></div></div>';
+if(cm>0&&!done)h+='<div class="t more"><b>⚠️ '+(cm==1?'Ontem você não bateu a meta ('+tl[L-2].n+'/'+g+').':'Você está há '+cm+' dias seguidos sem bater a meta.')+'</b><div class="info">Hoje é dia de recuperar: comece pelos tópicos sugeridos abaixo.</div></div>';
+h+='<details'+(CAL?' open':'')+' id="det"><summary>🗓️ Ver calendário e histórico de metas</summary>';
+h+='<div class="stats" style="margin-top:12px"><div class="stat"><b style="color:var(--ok)">'+ok+'</b><span>dias com meta cumprida</span></div><div class="stat"><b style="color:var(--no)">'+miss+'</b><span>dias sem cumprir</span></div><div class="stat"><b>'+rate+'%</b><span>dias cumpridos</span></div><div class="stat"><b>🏆 '+best+'</b><span>melhor sequência</span></div></div>';
+h+='<div class="gh">🗓️ Últimos 28 dias</div><div class="cal">';
+["D","S","T","Q","Q","S","S"].forEach(function(w){h+='<div class="cw">'+w+'</div>'});
+var s0=new Date();s0.setHours(0,0,0,0);s0.setDate(s0.getDate()-27);
+for(var p=0;p<s0.getDay();p++)h+='<div></div>';
+for(var q=0;q<28;q++){var c=new Date(s0);c.setDate(s0.getDate()+q);var e=by[dk(c)],cl='cd',tx='–';
+if(!e)cl+=' na';else{tx=e.n+'/'+g;if(e.n>=g)cl+=' ok';else if(!e.today)cl+=' no';if(e.today)cl+=' hj'}
+h+='<div class="'+cl+'"><b>'+c.getDate()+'</b>'+tx+'</div>'}
+h+='</div><div class="hint">Verde = meta cumprida · vermelho = meta não cumprida · contorno azul = hoje</div>';
+if(ml.length){h+='<div class="gh">❌ Dias em que a meta não foi cumprida</div><div class="t more">';
+ml.slice(-10).reverse().forEach(function(x){h+='<div class="info">'+x.d.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit"})+' — '+x.n+' de '+g+' conteúdos</div>'});
+if(ml.length>10)h+='<div class="hint">+ '+(ml.length-10)+' dias anteriores</div>';h+='</div>'}
+h+='</details>';
+if(!done){var cs=[];
+var fl=focoList();S.subjects.forEach(function(sb,si){if(fl.indexOf(sb.name)<0)return;sb.topics.map(function(x,i){return{si:si,i:i,st:status(x),x:x,s:sb}}).filter(function(o){return o.st.k!="done"}).sort(function(a,b){return (a.st.k=="review"?0:1)-(b.st.k=="review"?0:1)||a.i-b.i}).slice(0,g-n).forEach(function(o,r){o.r=r;cs.push(o)})});
+cs.sort(function(a,b){return a.r-b.r});
+h+='<div class="gh">🎯 Sugestão para bater a meta de hoje (faltam '+(g-n)+')</div>';
+cs.slice(0,g-n).forEach(function(o){h+='<div class="t '+o.st.k+'"><div class="top"><h2>'+o.x.n+'</h2><span class="badge">'+o.st.l+'</span></div><div class="info">'+o.s.name+' · '+o.st.why+'</div><div class="row"><button class="b p" data-grev="'+o.si+'|'+o.i+'">✓ Revisei</button></div>'+dif(o.si,o.i)+'</div>'});
+if(cs.length<g-n)h+='<div class="hint">Há poucos tópicos pendentes nas matérias em foco.</div>'}
+var all=[];S.subjects.forEach(function(sb,si){sb.topics.forEach(function(x,i){all.push({si:si,i:i,x:x})})});
+if(all.every(function(o){return o.x.revs.length})){var sg=segunda(all);h+='<div class="gh">🔁 Se sobrar tempo: difíceis primeiro ('+sg.length+')</div>';sg.slice(0,5).forEach(function(o){h+=card2(o,S.subjects[o.si].name)})}
+return h}
+function hero(){var s=stats(),g=S.cfg.goal||5,C=2*Math.PI*34,off=C*(1-s.pg/100);
+var msg=s.hoje>=g?"🎉 Meta de hoje batida! Tudo daqui pra frente é bônus.":"Falta"+(g-s.hoje==1?" 1 revisão":"m "+(g-s.hoje)+" revisões")+" para bater a meta de hoje.";
+return '<div class="hero"><svg class="ring" viewBox="0 0 80 80"><circle class="rt" cx="40" cy="40" r="34"/><circle class="rf" cx="40" cy="40" r="34" stroke-dasharray="'+C+'" stroke-dashoffset="'+off+'"/><text x="40" y="46" text-anchor="middle">'+s.pg+'%</text></svg><div class="hm"><b>Você já andou '+s.pg+'% do caminho</b><span>'+msg+'</span><div class="bar big"><i style="width:'+s.pg+'%"></i></div><small>Progresso = tópicos revisados pelo menos uma vez · '+pc(s.h,s.d)+'% de acerto geral</small></div></div>'+
+'<div class="chips"><div class="stat"><b>'+s.hoje+' / '+g+'</b><span>conteúdos hoje</span></div><div class="stat"><b>🔥 '+s.streak+'</b><span>dias seguidos com meta</span></div><div class="stat"><b>'+s.r+' / '+s.n+'</b><span>tópicos revisados</span></div></div>'}
+var DIF=[[1,"Fácil"],[2,"Média"],[3,"Difícil"]];
+function dif(si,i){var x=S.subjects[si].topics[i];return '<div class="row"><span class="num">Dificuldade:</span>'+DIF.map(function(d){var on=x.dif==d[0];return '<button class="b dif d'+d[0]+(on?' on':'')+'" aria-pressed="'+on+'" data-dif="'+si+'|'+i+'|'+d[0]+'">'+d[1]+'</button>'}).join('')+'</div>'}
+function segunda(list){return list.filter(function(o){return o.x.revs.length==1&&o.x.dif>1}).sort(function(a,b){return b.x.dif-a.x.dif||a.si-b.si||a.i-b.i})}
+function card2(o,sub){return '<div class="t done"><div class="top"><h2>'+o.x.n+'</h2><span class="badge">'+DIF[o.x.dif-1][1]+'</span></div>'+(sub?'<div class="info">'+sub+'</div>':'')+'<div class="row"><button class="b p" data-grev="'+o.si+'|'+o.i+'">✓ Revisei de novo</button></div>'+dif(o.si,o.i)+'</div>'}
+function focus(items){var p=items.filter(function(o){return o.st.k!="done"});
+if(!p.length){var seg=segunda(items.map(function(o){return{si:S.cur,i:o.i,x:o.x}})),sem=items.filter(function(o){return !o.x.dif}).length;
+var r='<div class="gh">🎯 Foco de hoje</div><div class="t done"><b>🎉 100% revisado pelo menos uma vez!</b><div class="info">'+(seg.length?'Se sobrar tempo, revise de novo os conteúdos abaixo (difíceis primeiro).':'Não há difíceis ou médios esperando a 2ª revisão.')+(sem?' '+sem+' sem dificuldade marcada: veja no filtro “Revisados”.':'')+'</div></div>';
+seg.slice(0,3).forEach(function(o){r+=card2(o)});return r}
+p.sort(function(a,b){var ka=a.st.k=="review"?0:1,kb=b.st.k=="review"?0:1;return ka-kb||a.i-b.i});
+var h='<div class="gh">🎯 Foco de hoje — comece só por estes '+Math.min(3,p.length)+' (ignore o resto)</div>';
+p.slice(0,3).forEach(function(o){h+='<div class="t '+o.st.k+'"><div class="top"><h2>'+o.x.n+'</h2><span class="badge">'+o.st.l+'</span></div><div class="info">'+o.st.why+'</div><div class="row"><button class="b p" data-rev="'+o.i+'">✓ Revisei</button></div>'+dif(S.cur,o.i)+'</div>'});
+return h+'<div class="hint">Os que só precisam de revisão vêm primeiro: são vitórias rápidas.</div>'}
+var TT;function toast(m){var e=document.getElementById("toast");e.textContent=m;e.className="on";clearTimeout(TT);TT=setTimeout(function(){e.className=""},2600)}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function pc(a,b){return b?Math.round(a/b*100):0}
+function fd(iso){var d=new Date(iso);return d.toLocaleDateString("pt-BR")+" às "+d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}
+function status(x){
+var pd=pc(x.d,x.t),pa=pc(x.h,x.d),why=[];
+if(pd<S.cfg.minDone)why.push("só "+pd+"% das questões feitas");
+if(x.d>0&&pa<S.cfg.minAcc)why.push("acertos em "+pa+"%");
+var base=why.length?{k:"more",l:"Fazer mais questões",why:why.join(" · ")}:{k:"review",l:"Só revisar",why:"bom desempenho ("+pa+"%) e "+pd+"% feitas"};
+if(x.revs.length){var n=x.revs.length;return{k:"done",l:"Revisado "+n+(n==1?" vez":" vezes")+" ✓",why:base.why,base:base.k}}
+return base;
+}
+function history(){
+var out=[];
+S.subjects.forEach(function(s){
+out.push("== "+s.name+" ==");
+s.topics.forEach(function(x,i){
+var l=(i+1)+". ["+x.g+"] "+x.n+" — "+x.d+"/"+x.t+" feitas, "+pc(x.h,x.d)+"% acertos";
+if(x.revs.length){l+="\n   Revisado "+x.revs.length+"x: "+x.revs.map(fd).join("; ")}else l+="\n   Ainda não revisado";
+if(x.dif)l+="\n   Dificuldade: "+DIF[x.dif-1][1];
+if(x.note)l+="\n   Notas: "+x.note.replace(/\n/g,"\n   ");out.push(l)});
+out.push("")});
+return out.join("\n");
+}
+function render(){
+var G=S.cur<0||!S.subjects[S.cur];if(G)S.cur=-1;var sub=G?null:S.subjects[S.cur];
+document.getElementById("minDone").value=S.cfg.minDone;
+document.getElementById("minAcc").value=S.cfg.minAcc;document.getElementById("goal").value=S.cfg.goal||5;document.getElementById("hero").innerHTML=hero();
+if(!G){document.getElementById("notes").value=sub.notes||"";document.getElementById("nl").textContent=sub.name}
+document.getElementById("tabs").innerHTML='<button class="tab'+(G?' on':'')+'" data-s="-1">📊 Geral</button>'+S.subjects.map(function(s,i){return '<button class="tab'+(i==S.cur?' on':'')+'" data-s="'+i+'">'+s.name+' · '+sp(s)+'%</button>'}).join("");
+["focus","stats","filters","list","notesBox"].forEach(function(id){document.getElementById(id).style.display=G?"none":""});document.getElementById("geral").style.display=G?"":"none";
+if(G){document.getElementById("geral").innerHTML=geral();document.getElementById("hist").value=history();return}
+var items=sub.topics.map(function(x,i){return{x:x,i:i,st:status(x)}});
+document.getElementById("focus").innerHTML=focus(items);
+var c={more:0,review:0,done:0};items.forEach(function(o){c[o.st.k]++});
+document.getElementById("stats").innerHTML=
+'<div class="stat"><b style="color:var(--no)">'+c.more+'</b><span>fazer mais questões</span></div>'+
+'<div class="stat"><b style="color:var(--ok)">'+c.review+'</b><span>só revisar</span></div>'+
+'<div class="stat"><b>'+c.done+' / '+items.length+'</b><span>já revisados</span></div>';
+var F=[["todo","Pendentes"],["more","Fazer mais"],["review","Só revisar"],["done","Revisados"],["d3","Difíceis"],["d2","Médias"],["d1","Fáceis"],["all","Todos"]];
+document.getElementById("filters").innerHTML=F.map(function(f){return '<button class="f'+(S.filter==f[0]?' on':'')+'" data-f="'+f[0]+'">'+f[1]+'</button>'}).join("");
+var html="",lastG=null,shown=0,hid=0;
+items.forEach(function(o){
+if(S.filter=="todo"){if(o.st.k=="done")return}else if(S.filter.charAt(0)=="d"&&S.filter.length==2){if(o.x.dif!=+S.filter.charAt(1))return}else if(S.filter!="all"&&o.st.k!=S.filter)return;
+if(shown>=LIM){hid++;return}shown++;
+var x=o.x,i=o.i,e=x.d-x.h;if(x.g!==lastG){html+='<div class="gh">'+x.g+'</div>';lastG=x.g}
+html+='<div class="t '+o.st.k+'"><div class="top"><h2><span class="num">'+(i+1)+'.</span> '+x.n+'</h2><span class="badge">'+o.st.l+'</span></div>'+
+'<div class="info">'+x.d+' de '+x.t+' feitas · acertos '+pc(x.h,x.d)+'% ('+x.h+') · erros '+pc(e,x.d)+'% ('+e+')'+(o.st.why?' — '+o.st.why:'')+'</div>'+
+'<div class="bar"><i class="h" style="width:'+(x.d?x.h/x.d*100:0)+'%"></i><i class="e" style="width:'+(x.d?e/x.d*100:0)+'%"></i></div>';
+if(x.revs.length)html+='<div class="rv">'+x.revs.map(function(r,j){return (j+1)+'ª revisão: '+fd(r)}).join('<br>')+'</div>';
+html+=dif(S.cur,i)+'<div class="row">';
+html+='<label>Feitas <input type="number" min="0" value="'+x.d+'" id="q'+i+'"></label><label>de <input type="number" min="0" value="'+x.t+'" id="t'+i+'"></label><label>Acertos <input type="number" min="0" value="'+x.h+'" id="a'+i+'"></label><button class="b" data-add="'+i+'">Salvar questões</button>';
+html+='<button class="b p" data-rev="'+i+'">'+(x.revs.length?'Revisar de novo':'Marcar como revisado')+'</button>';
+if(x.revs.length)html+='<button class="b" data-undo="'+i+'">Desfazer última</button>';
+html+='<button class="b" data-nt="'+i+'">📝 '+(x.note?'Notas ●':'Notas')+'</button></div>';
+if(OPN[S.cur+"-"+i])html+='<textarea class="tn" data-note="'+i+'" placeholder="Anotações deste conteúdo...">'+esc(x.note||"")+'</textarea>';
+html+='</div>';
+});
+if(hid)html+='<button class="b p more-btn" data-more="1">Mostrar mais '+Math.min(10,hid)+' ('+hid+' ocultos)</button>';
+document.getElementById("list").innerHTML=html||'<p style="color:var(--mut)">Nada nesta lista.</p>';
+document.getElementById("hist").value=history();
+}
+document.addEventListener("click",function(ev){
+var t=ev.target,a,x;
+if(a=t.getAttribute("data-foco")){var nm=S.subjects[+a].name,f=focoList(),j=f.indexOf(nm);if(j>=0)f.splice(j,1);else if(f.length<3)f.push(nm);else{toast("Máximo de 3. Tire uma do foco primeiro.");return}save();render()}
+else if(a=t.getAttribute("data-s")){LIM=10;S.cur=+a;save();render();window.scrollTo(0,0)}
+else if(a=t.getAttribute("data-f")){LIM=10;S.filter=a;save();render()}
+else if(a=t.getAttribute("data-add")){
+var i=+a,g=function(k){return Math.max(0,parseInt(document.getElementById(k+i).value,10)||0)};
+var q=g("q"),tt=g("t"),h=Math.min(g("a"),q);
+x=S.subjects[S.cur].topics[i];x.d=q;x.t=Math.max(tt,q);x.h=h;save();render()}
+else if(a=t.getAttribute("data-rev")){S.subjects[S.cur].topics[+a].revs.push(new Date().toISOString());save();render();var z=stats(),g=S.cfg.goal||5;toast(z.hoje>=g?"🎉 Meta de hoje batida! "+z.hoje+"/"+g:"✅ Boa! "+z.hoje+" de "+g+" hoje · "+z.pg+"% do caminho")}
+else if(a=t.getAttribute("data-grev")){var pr=a.split("|");S.subjects[+pr[0]].topics[+pr[1]].revs.push(new Date().toISOString());save();render();var z2=stats(),g2=S.cfg.goal||5;toast(z2.hoje>=g2?"🎉 Meta de hoje batida! "+z2.hoje+"/"+g2:"✅ Boa! "+z2.hoje+" de "+g2+" hoje")}
+else if(a=t.getAttribute("data-dif")){var q3=a.split("|"),tp=S.subjects[+q3[0]].topics[+q3[1]];if(tp.dif==+q3[2])delete tp.dif;else tp.dif=+q3[2];save();render()}
+else if(a=t.getAttribute("data-nt")){var k=S.cur+"-"+a;OPN[k]=!OPN[k];render()}
+else if(a=t.getAttribute("data-undo")){S.subjects[S.cur].topics[+a].revs.pop();save();render()}
+else if(t.getAttribute("data-more")){LIM+=10;render()}
+});
+document.addEventListener("input",function(ev){var a=ev.target.getAttribute&&ev.target.getAttribute("data-note");if(a!==null&&a!==undefined){S.subjects[S.cur].topics[+a].note=ev.target.value;save()}});
+document.getElementById("minDone").onchange=function(){S.cfg.minDone=+this.value||0;save();render()};
+document.getElementById("goal").onchange=function(){S.cfg.goal=Math.max(1,+this.value||5);save();render()};
+document.getElementById("minAcc").onchange=function(){S.cfg.minAcc=+this.value||0;save();render()};
+document.getElementById("notes").oninput=function(){S.subjects[S.cur].notes=this.value;save()};
+document.getElementById("copy").onclick=function(){
+var ta=document.getElementById("hist"),m=document.getElementById("msg");
+ta.select();
+try{navigator.clipboard.writeText(ta.value).then(function(){m.textContent="Copiado!"},function(){document.execCommand("copy");m.textContent="Copiado!"})}
+catch(e){try{document.execCommand("copy");m.textContent="Copiado!"}catch(e2){m.textContent="Selecione o texto e copie manualmente."}}
+};
+document.addEventListener("toggle",function(ev){if(ev.target.id=="det")CAL=ev.target.open},true);
+document.getElementById("reset").onclick=function(){if(confirm("Apagar tudo e restaurar os dados iniciais?")){S=JSON.parse(JSON.stringify(DEFAULT));S.f2=1;S.foco=["Adm Geral","Direito Constitucional","Direito Administrativo"];fix();render()}};
+function bkName(){var d=new Date(),z=function(n){return(n<10?"0":"")+n};return"backup-painel-"+d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+"-"+z(d.getHours())+z(d.getMinutes())+".json"}
+function bkMsg(t){document.getElementById("bkInfo").textContent=t}
+function bkDownload(){var u=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"})),a=document.createElement("a");a.href=u;a.download=bkName();document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},30000)}
+document.getElementById("bkSave").onclick=function(){bkDownload();bkMsg("Backup gerado. Confira na pasta Downloads e guarde uma cópia em outro lugar.")};
+function bkShareFile(){return new File([JSON.stringify(S)],bkName().replace(".json",".txt"),{type:"text/plain"})}
+try{if(navigator.canShare&&navigator.canShare({files:[new File(["a"],"a.txt",{type:"text/plain"})]}))document.getElementById("bkShare").hidden=false}catch(e){}
+document.getElementById("bkShare").onclick=function(){navigator.share({files:[bkShareFile()]}).then(function(){bkMsg("Backup enviado.")},function(e){if(e.name!="AbortError")bkMsg("Não foi possível enviar. Use “Salvar backup”.")})};
+function bkValid(o){return !!o&&!!o.cfg&&Array.isArray(o.subjects)&&o.subjects.length>0&&o.subjects.every(function(m){return m&&typeof m.name=="string"&&Array.isArray(m.topics)&&m.topics.every(function(x){return x&&typeof x.n=="string"&&Array.isArray(x.revs)})})}
+document.getElementById("bkLoad").onclick=function(){document.getElementById("bkFile").click()};
+document.getElementById("bkFile").onchange=function(){var inp=this,f=inp.files[0];if(!f)return;var r=new FileReader();
+r.onload=function(){inp.value="";var o=null;try{o=JSON.parse(r.result)}catch(e){}
+if(!bkValid(o)){bkMsg("Este arquivo não é um backup válido do painel. Nada foi alterado.");return}
+var n=0;o.subjects.forEach(function(m){m.topics.forEach(function(x){if(x.revs.length)n++})});
+if(!confirm("Substituir os dados deste aparelho pelo backup ("+n+" conteúdos revisados)?"))return;
+S=o;OPN={};LIM=10;addMissing();fix();migrateNotes();render();
+try{localStorage.setItem(KEY,JSON.stringify(S));bkMsg("Backup restaurado.")}catch(e){bkMsg("Backup aberto, mas este navegador não está salvando os dados.")}};
+r.readAsText(f)};
+load();fix();migrateNotes();if(!S.f2){S.f2=1;S.foco=["Adm Geral","Direito Constitucional","Direito Administrativo"];save()}render();
+</script>
+</body>
+</html>
